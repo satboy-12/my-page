@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>💕 Will You Marry Me?</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+ 
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            overflow: hidden;
+        }
+ 
+        .screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            z-index: 10;
+        }
+ 
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+ 
+        #preloader {
+            background: #000;
+            flex-direction: column;
+            gap: 30px;
+        }
+ 
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 182, 193, 0.2);
+            border-top-color: #ffb6c1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+ 
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+ 
+        .loading-text {
+            font-size: 18px;
+            color: #ffb6c1;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+ 
+        #intro {
+            background: linear-gradient(135deg, #1a0a0f 0%, #2d0a1f 100%);
+            flex-direction: column;
+            gap: 40px;
+            padding: 20px;
+        }
+ 
+        .intro-text {
+            font-size: 28px;
+            text-align: center;
+            line-height: 1.6;
+            color: #fff;
+            max-width: 90%;
+        }
+ 
+        .intro-btn, .share-btn {
+            padding: 16px 40px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #ff69b4 0%, #ffb6c1 100%);
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.3s, box-shadow 0.3s;
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3);
+        }
+ 
+        .intro-btn:active, .share-btn:active {
+            transform: scale(0.95);
+        }
+ 
+        #main {
+            background: linear-gradient(135deg, #0f0505 0%, #1a0a0f 100%);
+            flex-direction: column;
+            gap: 30px;
+            padding: 20px;
+            position: relative;
+        }
+ 
+        .background-blur {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(15px);
+            opacity: 0.3;
+            z-index: 0;
+        }
+ 
+        .particles-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+ 
+        .particle {
+            position: absolute;
+            opacity: 0.6;
+        }
+ 
+        .main-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            align-items: center;
+            text-align: center;
+        }
+ 
+        .question-text {
+            font-size: 24px;
+            line-height: 1.8;
+            color: #ffb6c1;
+            min-height: 80px;
+            font-weight: 500;
+        }
+ 
+        .question-text.typing::after {
+            content: '|';
+            animation: blink 0.7s infinite;
+        }
+ 
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+ 
+        .buttons-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+ 
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: 2px solid;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            position: relative;
+        }
+ 
+        .btn-yes {
+            background: #ff69b4;
+            color: #fff;
+            border-color: #ff69b4;
+        }
+ 
+        .btn-yes:hover {
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.5);
+            transform: scale(1.05);
+        }
+ 
+        .btn-no {
+            background: rgba(255, 182, 193, 0.2);
+            color: #ffb6c1;
+            border-color: #ffb6c1;
+        }
+ 
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+ 
+        .popup-overlay.active {
+            display: flex;
+        }
+ 
+        .popup-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 80%;
+            text-align: center;
+        }
+ 
+        .popup-image {
+            width: 100%;
+            max-height: 60vh;
+            object-fit: cover;
+            border-radius: 15px;
+            animation: popupFade 0.5s ease;
+        }
+ 
+        @keyframes popupFade {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+ 
+        .popup-text {
+            font-size: 18px;
+            color: #ffb6c1;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+ 
+        .white-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            z-index: 150;
+            pointer-events: none;
+            animation: flash 0.4s ease;
+        }
+ 
+        @keyframes flash {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+ 
+        #final {
+            background: linear-gradient(135deg, #1a0a0f 0%, #2d0a1f 100%);
+            flex-direction: column;
+            gap: 50px;
+            position: relative;
+        }
+ 
+        .final-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            aspect-ratio: 9 / 16;
+            z-index: 1;
+        }
+ 
+        .final-text {
+            font-size: 48px;
+            font-weight: 700;
+            text-align: center;
+            animation: heartbeat 1.5s ease-in-out infinite;
+            line-height: 1.4;
+            position: relative;
+            z-index: 5;
+        }
+ 
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+ 
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 110;
+        }
+ 
+        @media (max-width: 600px) {
+            .intro-text {
+                font-size: 24px;
+            }
+ 
+            .question-text {
+                font-size: 20px;
+            }
+ 
+            .final-text {
+                font-size: 36px;
+            }
+ 
+            .btn {
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="preloader" class="screen active">
+        <div class="spinner"></div>
+        <div class="loading-text">Loading love…</div>
+    </div>
+ 
+    <div id="intro" class="screen">
+        <div class="intro-text">Hey… I made this for you ❤️</div>
+        <button class="intro-btn">Tap to Start</button>
+    </div>
+ 
+    <div id="main" class="screen">
+        <div class="background-blur"></div>
+        <div class="particles-container"></div>
+        <div class="main-content">
+            <div class="question-text"></div>
+            <div class="buttons-container">
+                <button class="btn btn-yes">Yes ❤️</button>
+                <button class="btn btn-no">No 😜</button>
+            </div>
+        </div>
+    </div>
+ 
+    <div class="popup-overlay">
+        <div class="popup-content">
+            <img class="popup-image" src="" alt="Memory">
+            <div class="popup-text"></div>
+        </div>
+    </div>
+ 
+    <div id="final" class="screen">
+        <video class="final-video" playsinline></video>
+        <div class="final-text">❤️ I LOVE YOU ❤️</div>
+        <button class="share-btn">Share 💌</button>
+    </div>
+ 
+    <script>
+        const CACHE_BUST = '?t=' + Date.now();
+ 
+        const steps = [
+            {
+                question:"Enna paatha udane unakku enna feel varudhu? 👀",
+image:"photo1.jpg",
+music:"music1.mp3",
+overlay:"Nee paatha udane en ulagam stop aagudhu..."
+},
+{
+question:"Nee siricha… naan survive pannuvaena? 😍",
+image:"photo2.jpg",
+music:"music2.mp3",
+overlay:"Un sirippu en life ah change panniduchu..."
+},
+{
+question:"Un kitta pesina apram vera yaarum thevai illa… seri ah?",
+image:"photo3.jpg",
+music:"music3.mp3",
+overlay:"Un kural dhaan en favourite place..."
+},
+{
+question:"Un eyes la paatha odane love varudhu… unakku?",
+image:"photo4.jpg",
+music:"music4.mp3",
+overlay:"Un kannu la naan tholaindhuten..."
+},
+{
+question:"Naan unna daily paakanum nu thonudhu… over ah?",
+image:"photo5.jpg",
+music:"music5.mp3",
+overlay:"Unna paakaamal oru naalum mudiyadhu..."
+},
+{
+question:"Nee en life la vandha… enna maarum?",
+image:"photo6.jpg",
+music:"music6.mp3",
+overlay:"Nee vandha apram dhaan en life start..."
+            }
+        ];
+ 
+        let currentStep = 0;
+        let isTransitioning = false;
+        let currentAudio = null;
+ 
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+ 
+        function typewriterEffect(element, text, speed = 50) {
+            return new Promise(resolve => {
+                element.innerHTML = '';
+                element.classList.add('typing');
+                let index = 0;
+ 
+                const type = () => {
+                    if (index < text.length) {
+                        element.innerHTML += text.charAt(index);
+                        index++;
+                        setTimeout(type, speed);
+                    } else {
+                        element.classList.remove('typing');
+                        resolve();
+                    }
+                };
+ 
+                type();
+            });
+        }
+ 
+        function createParticle(container) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.innerHTML = Math.random() > 0.5 ? '❤️' : '✨';
+            particle.style.fontSize = (Math.random() * 10 + 10) + 'px';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = Math.random() * 100 + '%';
+ 
+            container.appendChild(particle);
+ 
+            const duration = Math.random() * 3 + 4;
+            const animation = particle.animate(
+                [
+                    { transform: 'translateY(0) scale(1)', opacity: 1 },
+                    { transform: 'translateY(-100px) scale(0.5)', opacity: 0 }
+                ],
+                { duration: duration * 1000 }
+            );
+ 
+            animation.onfinish = () => particle.remove();
+        }
+ 
+        function startParticles() {
+            const container = document.querySelector('.particles-container');
+            const interval = setInterval(() => {
+                if (document.getElementById('main').classList.contains('active')) {
+                    createParticle(container);
+                }
+            }, 300);
+ 
+            window.particleInterval = interval;
+        }
+ 
+        async function showQuestion() {
+            const step = steps[currentStep];
+            const questionElement = document.querySelector('.question-text');
+            const bgBlur = document.querySelector('.background-blur');
+ 
+            bgBlur.style.backgroundImage = `url('${step.image}')`;
+            await typewriterEffect(questionElement, step.question);
+        }
+ 
+        function flashEffect() {
+            const flash = document.createElement('div');
+            flash.className = 'white-flash';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 400);
+        }
+ 
+        function playAudio(src) {
+            return new Promise(resolve => {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio = null;
+                }
+ 
+                const audio = new Audio(src);
+                audio.volume = 1;
+                audio.crossOrigin = 'anonymous';
+                currentAudio = audio;
+ 
+                audio.play().catch(e => console.log('Audio error:', e));
+ 
+                setTimeout(() => {
+                    if (currentAudio === audio) {
+                        audio.pause();
+                        currentAudio = null;
+                    }
+                    resolve();
+                }, 30000);
+            });
+        }
+ 
+        async function showImagePopup() {
+            const step = steps[currentStep];
+            const popup = document.querySelector('.popup-overlay');
+            const image = document.querySelector('.popup-image');
+            const text = document.querySelector('.popup-text');
+ 
+            image.src = step.image;
+            text.innerHTML = step.overlay;
+ 
+            flashEffect();
+            popup.classList.add('active');
+ 
+            await new Promise(r => setTimeout(r, 250));
+            await playAudio(step.music);
+ 
+            popup.classList.remove('active');
+        }
+ 
+        async function nextStep() {
+            if (isTransitioning) return;
+            isTransitioning = true;
+ 
+            await showImagePopup();
+            currentStep++;
+ 
+            if (currentStep >= steps.length) {
+                showScreen('final');
+                const video = document.querySelector('.final-video');
+                video.src = 'final.mp4' + CACHE_BUST;
+                video.play().catch(e => console.log('Video error:', e));
+                createConfetti();
+            } else {
+                await showQuestion();
+            }
+ 
+            isTransitioning = false;
+        }
+ 
+        function moveNoButton() {
+            const btn = document.querySelector('.btn-no');
+            const x = Math.random() * 200 - 100;
+            const y = Math.random() * 200 - 100;
+            btn.style.transform = `translate(${x}px, ${y}px)`;
+        }
+ 
+        function createConfetti() {
+            const colors = ['❤️', '✨', '💕', '🎉', '💖'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.innerHTML = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.fontSize = (Math.random() * 20 + 20) + 'px';
+                confetti.style.opacity = Math.random() * 0.5 + 0.5;
+ 
+                document.body.appendChild(confetti);
+ 
+                const duration = Math.random() * 3 + 3;
+                confetti.animate(
+                    [
+                        { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                        { transform: `translateY(100vh) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+                    ],
+                    { duration: duration * 1000 }
+                ).onfinish = () => confetti.remove();
+            }
+        }
+ 
+        function shareOnWhatsApp() {
+            const fullMessage = encodeURIComponent(`Hey ❤️ I made this for you 👉 ${window.location.href}`);
+            window.open(`https://wa.me/?text=${fullMessage}`, '_blank');
+        }
+ 
+        document.querySelector('.intro-btn').addEventListener('click', () => {
+            showScreen('main');
+            showQuestion();
+            startParticles();
+        });
+ 
+        document.querySelector('.btn-yes').addEventListener('click', nextStep);
+        document.querySelector('.btn-no').addEventListener('pointerenter', moveNoButton);
+        document.querySelector('.share-btn').addEventListener('click', shareOnWhatsApp);
+ 
+        setTimeout(() => showScreen('intro'), 1500);
+    </script>
+</body>
+</html>
+ 
